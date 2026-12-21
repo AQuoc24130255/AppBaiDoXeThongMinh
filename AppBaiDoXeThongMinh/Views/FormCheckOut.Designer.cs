@@ -25,12 +25,11 @@
             lblClock = new System.Windows.Forms.Label();
             pnlSubHeader = new System.Windows.Forms.Panel();
             lblSubTitle = new System.Windows.Forms.Label();
-            lblCardCodeOut = new System.Windows.Forms.Label();
-            txtCardCodeOut = new System.Windows.Forms.TextBox();
-            lblRecordedTitle = new System.Windows.Forms.Label();
-            txtLicensePlateRecorded = new System.Windows.Forms.TextBox();
-            lblOutTitle = new System.Windows.Forms.Label();
-            txtLicensePlateOut = new System.Windows.Forms.TextBox();
+            btnChooseImage = new System.Windows.Forms.Button();
+            picPlate = new System.Windows.Forms.PictureBox();
+            lblDropHint = new System.Windows.Forms.Label();
+            lblPlateResult = new System.Windows.Forms.Label();
+            lblTicketInfo = new System.Windows.Forms.Label();
             lblFee = new System.Windows.Forms.Label();
             lblMatchStatus = new System.Windows.Forms.Label();
             btnCheckOut = new System.Windows.Forms.Button();
@@ -46,7 +45,9 @@
             tmrClock = new System.Windows.Forms.Timer(components);
             pnlHeader.SuspendLayout();
             pnlSubHeader.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)picPlate).BeginInit();
             ((System.ComponentModel.ISupportInitialize)dgvParkedVehicles).BeginInit();
+            picPlate.SuspendLayout();
             SuspendLayout();
             // 
             // pnlHeader
@@ -101,67 +102,70 @@
             lblSubTitle.Name = "lblSubTitle";
             lblSubTitle.Size = new System.Drawing.Size(854, 38);
             lblSubTitle.TabIndex = 0;
-            lblSubTitle.Text = "2. LÀN RA – ĐỐI CHIẾU BIỂN SỐ & TÍNH CƯỚC";
+            lblSubTitle.Text = "2. LÀN RA – NHẬP ẢNH XE RA, TỰ NHẬN DIỆN BIỂN SỐ VÀ TÍNH CƯỚC";
             lblSubTitle.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
-            // lblCardCodeOut
+            // btnChooseImage
             // 
-            lblCardCodeOut.AutoSize = true;
-            lblCardCodeOut.Font = new System.Drawing.Font("Segoe UI", 10F);
-            lblCardCodeOut.Location = new System.Drawing.Point(15, 102);
-            lblCardCodeOut.Name = "lblCardCodeOut";
-            lblCardCodeOut.Size = new System.Drawing.Size(124, 23);
-            lblCardCodeOut.TabIndex = 12;
-            lblCardCodeOut.Text = "Quẹt thẻ xe ra:";
+            btnChooseImage.BackColor = System.Drawing.Color.FromArgb(((int)((byte)204)), ((int)((byte)41)), ((int)((byte)54)));
+            btnChooseImage.FlatAppearance.BorderSize = 0;
+            btnChooseImage.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            btnChooseImage.Font = new System.Drawing.Font("Segoe UI", 10.5F, System.Drawing.FontStyle.Bold);
+            btnChooseImage.ForeColor = System.Drawing.Color.White;
+            btnChooseImage.Location = new System.Drawing.Point(360, 98);
+            btnChooseImage.Name = "btnChooseImage";
+            btnChooseImage.Size = new System.Drawing.Size(509, 32);
+            btnChooseImage.TabIndex = 12;
+            btnChooseImage.Text = "CHỌN ẢNH XE RA (F1)  –  hoặc kéo thả ảnh vào khung";
+            btnChooseImage.UseVisualStyleBackColor = false;
             // 
-            // txtCardCodeOut
+            // picPlate
             // 
-            txtCardCodeOut.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
-            txtCardCodeOut.Location = new System.Drawing.Point(130, 98);
-            txtCardCodeOut.Name = "txtCardCodeOut";
-            txtCardCodeOut.Size = new System.Drawing.Size(260, 32);
-            txtCardCodeOut.TabIndex = 11;
+            picPlate.AllowDrop = true;
+            picPlate.BackColor = System.Drawing.Color.FromArgb(((int)((byte)250)), ((int)((byte)250)), ((int)((byte)235)));
+            picPlate.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            picPlate.Controls.Add(lblDropHint);
+            picPlate.Cursor = System.Windows.Forms.Cursors.Hand;
+            picPlate.Location = new System.Drawing.Point(15, 98);
+            picPlate.Name = "picPlate";
+            picPlate.Size = new System.Drawing.Size(330, 112);
+            picPlate.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+            picPlate.TabIndex = 11;
+            picPlate.TabStop = false;
             // 
-            // lblRecordedTitle
+            // lblDropHint
             // 
-            lblRecordedTitle.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
-            lblRecordedTitle.Location = new System.Drawing.Point(15, 134);
-            lblRecordedTitle.Name = "lblRecordedTitle";
-            lblRecordedTitle.Size = new System.Drawing.Size(415, 20);
-            lblRecordedTitle.TabIndex = 10;
-            lblRecordedTitle.Text = "BIỂN SỐ GHI LÚC VÀO";
-            lblRecordedTitle.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            lblDropHint.BackColor = System.Drawing.Color.Transparent;
+            lblDropHint.Dock = System.Windows.Forms.DockStyle.Fill;
+            lblDropHint.Font = new System.Drawing.Font("Segoe UI", 10.5F);
+            lblDropHint.ForeColor = System.Drawing.Color.Gray;
+            lblDropHint.Location = new System.Drawing.Point(0, 0);
+            lblDropHint.Name = "lblDropHint";
+            lblDropHint.Size = new System.Drawing.Size(328, 110);
+            lblDropHint.TabIndex = 0;
+            lblDropHint.Text = "Kéo thả ảnh xe ra vào đây\r\nhoặc nhấn để chọn ảnh";
+            lblDropHint.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
-            // txtLicensePlateRecorded
+            // lblPlateResult
             // 
-            txtLicensePlateRecorded.BackColor = System.Drawing.Color.FromArgb(((int)((byte)255)), ((int)((byte)235)), ((int)((byte)100)));
-            txtLicensePlateRecorded.Font = new System.Drawing.Font("Segoe UI", 26F, System.Drawing.FontStyle.Bold);
-            txtLicensePlateRecorded.Location = new System.Drawing.Point(15, 156);
-            txtLicensePlateRecorded.Name = "txtLicensePlateRecorded";
-            txtLicensePlateRecorded.ReadOnly = true;
-            txtLicensePlateRecorded.Size = new System.Drawing.Size(415, 65);
-            txtLicensePlateRecorded.TabIndex = 9;
-            txtLicensePlateRecorded.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
+            lblPlateResult.BackColor = System.Drawing.Color.FromArgb(((int)((byte)255)), ((int)((byte)235)), ((int)((byte)100)));
+            lblPlateResult.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            lblPlateResult.Font = new System.Drawing.Font("Segoe UI", 20F, System.Drawing.FontStyle.Bold);
+            lblPlateResult.Location = new System.Drawing.Point(360, 134);
+            lblPlateResult.Name = "lblPlateResult";
+            lblPlateResult.Size = new System.Drawing.Size(250, 76);
+            lblPlateResult.TabIndex = 10;
+            lblPlateResult.Text = "—";
+            lblPlateResult.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
-            // lblOutTitle
+            // lblTicketInfo
             // 
-            lblOutTitle.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
-            lblOutTitle.Location = new System.Drawing.Point(454, 134);
-            lblOutTitle.Name = "lblOutTitle";
-            lblOutTitle.Size = new System.Drawing.Size(415, 20);
-            lblOutTitle.TabIndex = 8;
-            lblOutTitle.Text = "GÕ BIỂN SỐ XE RA ĐỂ KHỚP";
-            lblOutTitle.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
-            // 
-            // txtLicensePlateOut
-            // 
-            txtLicensePlateOut.BackColor = System.Drawing.Color.FromArgb(((int)((byte)255)), ((int)((byte)255)), ((int)((byte)204)));
-            txtLicensePlateOut.Font = new System.Drawing.Font("Segoe UI", 26F, System.Drawing.FontStyle.Bold);
-            txtLicensePlateOut.Location = new System.Drawing.Point(454, 156);
-            txtLicensePlateOut.Name = "txtLicensePlateOut";
-            txtLicensePlateOut.Size = new System.Drawing.Size(415, 65);
-            txtLicensePlateOut.TabIndex = 7;
-            txtLicensePlateOut.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
+            lblTicketInfo.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            lblTicketInfo.Location = new System.Drawing.Point(620, 134);
+            lblTicketInfo.Name = "lblTicketInfo";
+            lblTicketInfo.Size = new System.Drawing.Size(249, 76);
+            lblTicketInfo.TabIndex = 9;
+            lblTicketInfo.Text = "Mã vé: —";
             // 
             // lblFee
             // 
@@ -182,7 +186,7 @@
             lblMatchStatus.Name = "lblMatchStatus";
             lblMatchStatus.Size = new System.Drawing.Size(854, 26);
             lblMatchStatus.TabIndex = 5;
-            lblMatchStatus.Text = "SẴN SÀNG QUẸT THẺ RA";
+            lblMatchStatus.Text = "SẴN SÀNG – CHỌN ẢNH XE RA";
             lblMatchStatus.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
             // btnCheckOut
@@ -196,7 +200,7 @@
             btnCheckOut.Name = "btnCheckOut";
             btnCheckOut.Size = new System.Drawing.Size(854, 46);
             btnCheckOut.TabIndex = 4;
-            btnCheckOut.Text = "XÁC NHẬN KHỚP & MỞ BARRIER RA (F2 / Enter)";
+            btnCheckOut.Text = "XÁC NHẬN THU TIỀN VÀ MỞ BARRIER RA (F2)";
             btnCheckOut.UseVisualStyleBackColor = false;
             // 
             // lblSearch
@@ -207,7 +211,7 @@
             lblSearch.Name = "lblSearch";
             lblSearch.Size = new System.Drawing.Size(121, 21);
             lblSearch.TabIndex = 3;
-            lblSearch.Text = "Tìm thẻ/biển số:";
+            lblSearch.Text = "Tìm vé/biển số:";
             // 
             // txtSearch
             // 
@@ -258,7 +262,7 @@
             // colCardCode
             // 
             colCardCode.DataPropertyName = "CardCode";
-            colCardCode.HeaderText = "Mã thẻ";
+            colCardCode.HeaderText = "Mã vé";
             colCardCode.MinimumWidth = 6;
             colCardCode.Name = "colCardCode";
             colCardCode.ReadOnly = true;
@@ -289,6 +293,7 @@
             // 
             // FormCheckOut
             // 
+            AllowDrop = true;
             ClientSize = new System.Drawing.Size(891, 647);
             Controls.Add(dgvParkedVehicles);
             Controls.Add(btnLoadLostCard);
@@ -297,12 +302,10 @@
             Controls.Add(btnCheckOut);
             Controls.Add(lblMatchStatus);
             Controls.Add(lblFee);
-            Controls.Add(txtLicensePlateOut);
-            Controls.Add(lblOutTitle);
-            Controls.Add(txtLicensePlateRecorded);
-            Controls.Add(lblRecordedTitle);
-            Controls.Add(txtCardCodeOut);
-            Controls.Add(lblCardCodeOut);
+            Controls.Add(lblTicketInfo);
+            Controls.Add(lblPlateResult);
+            Controls.Add(picPlate);
+            Controls.Add(btnChooseImage);
             Controls.Add(pnlSubHeader);
             Controls.Add(pnlHeader);
             StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
@@ -310,6 +313,8 @@
             pnlHeader.ResumeLayout(false);
             pnlHeader.PerformLayout();
             pnlSubHeader.ResumeLayout(false);
+            picPlate.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)picPlate).EndInit();
             ((System.ComponentModel.ISupportInitialize)dgvParkedVehicles).EndInit();
             ResumeLayout(false);
             PerformLayout();
@@ -320,12 +325,11 @@
         private System.Windows.Forms.Label lblClock;
         private System.Windows.Forms.Panel pnlSubHeader;
         private System.Windows.Forms.Label lblSubTitle;
-        private System.Windows.Forms.Label lblCardCodeOut;
-        private System.Windows.Forms.TextBox txtCardCodeOut;
-        private System.Windows.Forms.Label lblRecordedTitle;
-        private System.Windows.Forms.TextBox txtLicensePlateRecorded;
-        private System.Windows.Forms.Label lblOutTitle;
-        private System.Windows.Forms.TextBox txtLicensePlateOut;
+        private System.Windows.Forms.Button btnChooseImage;
+        private System.Windows.Forms.PictureBox picPlate;
+        private System.Windows.Forms.Label lblDropHint;
+        private System.Windows.Forms.Label lblPlateResult;
+        private System.Windows.Forms.Label lblTicketInfo;
         private System.Windows.Forms.Label lblFee;
         private System.Windows.Forms.Label lblMatchStatus;
         private System.Windows.Forms.Button btnCheckOut;
@@ -339,6 +343,5 @@
         private System.Windows.Forms.DataGridViewTextBoxColumn colVehicleType;
         private System.Windows.Forms.DataGridViewTextBoxColumn colCheckInTime;
         private System.Windows.Forms.Timer tmrClock;
-       
     }
 }

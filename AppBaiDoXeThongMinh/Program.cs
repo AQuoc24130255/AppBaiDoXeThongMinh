@@ -16,7 +16,10 @@ static class Program
         // see https://aka.ms/applicationconfiguration.
         ApplicationConfiguration.Initialize();
 
+        AppDbContext _db = new AppDbContext();
+        
         Application.Run(new FormLogin());
+        //Application.Run(new FormCheckOut(_db.Users.Where(t => t.UserName.Equals("guard1")).First().UserId));
 
     }
 }

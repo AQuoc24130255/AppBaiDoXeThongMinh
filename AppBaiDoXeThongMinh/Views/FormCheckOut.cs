@@ -1,9 +1,5 @@
-﻿using System;
-using System.Drawing;
-using System.Globalization;
-using System.Linq;
+﻿using System.Globalization;
 using System.Text.RegularExpressions;
-using System.Windows.Forms;
 using AppBaiDoXeThongMinh.database;
 using AppBaiDoXeThongMinh.Models;
 using Microsoft.EntityFrameworkCore;
@@ -12,12 +8,15 @@ namespace AppBaiDoXeThongMinh.Views
 {
     public partial class FormCheckOut : Form
     {
+        private static readonly string[] ImageExtensions = { ".jpg", ".jpeg", ".png", ".bmp", ".gif" };
+        
         private readonly AppDbContext _db;
         private readonly CultureInfo _viCulture = new CultureInfo("vi-VN");
         private readonly int _currentUserId;
         private readonly int _currentShiftId;
         private Ticket _activeTicket;
         private bool _isLostCardMode;
+        private bool _busy;
         private readonly RadioButton _rdoCash = new();
         private readonly RadioButton _rdoTransfer = new();
         private string _paymentMethod = "Tiền mặt";
@@ -54,40 +53,37 @@ namespace AppBaiDoXeThongMinh.Views
             tmrClock.Interval = 1000;
             tmrClock.Start();
             lblClock.Text = DateTime.Now.ToString("HH:mm:ss - dd/MM/yyyy");
-            txtCardCodeOut.Focus();
         }
 
         private void RegisterEvents()
         {
-            tmrClock.Tick += (s, e) => lblClock.Text = DateTime.Now.ToString("HH:mm:ss - dd/MM/yyyy");
+            tmrClock.Tick += (_, _) => lblClock.Text = DateTime.Now.ToString("HH:mm:ss - dd/MM/yyyy");
 
-            txtCardCodeOut.KeyDown += (s, e) =>
+            // Nhập ảnh xe ra: nút chọn ảnh, bấm vào khung ảnh, hoặc kéo thả file vào form
+            btnChooseImage.Click += async (_, _) => await ChooseImageAsync();
+            picPlate.Click += async (_, _) => await ChooseImageAsync();
+            lblDropHint.Click += async (_, _) => await ChooseImageAsync();
+            
+            foreach (Control c in new Control[] { this, picPlate, lblDropHint })
             {
-                if (e.KeyCode == Keys.Enter)
-                {
-                    FindTicketByCardCode();
-                    e.SuppressKeyPress = true;
-                }
-            };
+                c.AllowDrop = true;
+                c.DragEnter += OnDragEnter;
+                c.DragDrop += OnDragDrop;
+            }
 
-            txtLicensePlateOut.TextChanged += (s, e) => VerifyLicensePlate();
-            txtLicensePlateOut.KeyDown += (s, e) =>
-            {
-                if (e.KeyCode == Keys.Enter)
-                {
-                    ExecuteCheckOut();
-                    e.SuppressKeyPress = true;
-                }
-            };
-
-            btnCheckOut.Click += (s, e) => ExecuteCheckOut();
-            btnLoadLostCard.Click += (s, e) => LoadTicketFromGrid(isLostCard: true);
-            dgvParkedVehicles.CellDoubleClick += (s, e) => { if (e.RowIndex >= 0) LoadTicketFromGrid(isLostCard: false); };
-            txtSearch.TextChanged += (s, e) => LoadParkedVehicles(txtSearch.Text);
+            btnCheckOut.Click += (_, _) => ExecuteCheckOut();
+            btnLoadLostCard.Click += (_, _) => LoadTicketFromGrid(isLostCard: true);
+            dgvParkedVehicles.CellDoubleClick += (_, e) => { if (e.RowIndex >= 0) LoadTicketFromGrid(isLostCard: false); };
+            txtSearch.TextChanged += (_, _) => LoadParkedVehicles(txtSearch.Text);
         }
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
+            if (keyData == Keys.F1)
+            {
+                _ = ChooseImageAsync();
+                return true;
+            }
             if (keyData == Keys.F2)
             {
                 ExecuteCheckOut();
@@ -101,25 +97,190 @@ namespace AppBaiDoXeThongMinh.Views
             return base.ProcessCmdKey(ref msg, keyData);
         }
 
-        private void FindTicketByCardCode()
+        //  Nhập ảnh xe ra -> nhận diện biển số -> tìm vé
+        private async Task ChooseImageAsync()
         {
-            string cardCode = txtCardCodeOut.Text.Trim().ToUpper();
-            if (string.IsNullOrEmpty(cardCode)) return;
+            if (_busy) return;
 
-            var ticket = _db.Tickets
-                .Include(t => t.Vehicle)
-                .Include(t => t.PriceConfig)
-                .Include(t => t.ParkingSlot)
-                .FirstOrDefault(t => t.TicketCode == cardCode && t.Status == TicketStatus.Inparking);
-
-            if (ticket == null)
+            using var dialog = new OpenFileDialog
             {
-                MessageBox.Show($"Không tìm thấy xe đang gửi với mã thẻ [{cardCode}]!", "Không tìm thấy", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                ResetCheckOutLane();
+                Title = "Chọn ảnh xe ra",
+                Filter = "Ảnh (*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp|Tất cả tệp (*.*)|*.*"
+            };
+            if (dialog.ShowDialog(this) != DialogResult.OK) return;
+
+            await ProcessImageAsync(dialog.FileName);
+        }
+
+        private void OnDragEnter(object? sender, DragEventArgs e)
+        {
+            e.Effect = e.Data?.GetDataPresent(DataFormats.FileDrop) == true
+                ? DragDropEffects.Copy
+                : DragDropEffects.None;
+        }
+
+        private async void OnDragDrop(object? sender, DragEventArgs e)
+        {
+            if (e.Data?.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0)
+                await ProcessImageAsync(files[0]);
+        }
+        
+        //Hiển thị ảnh → nhận diện biển số → tìm vé đang gửi → hiện phí để xác nhận thu tiền
+        private async Task ProcessImageAsync(string imagePath)
+        {
+            if (_busy) return;
+
+            if (!ImageExtensions.Contains(Path.GetExtension(imagePath).ToLowerInvariant()))
+            {
+                SetStatus(Color.Crimson, "TỆP KHÔNG PHẢI ẢNH (JPG, PNG, BMP)");
                 return;
             }
 
-            BindTicketToUI(ticket, isLostCard: false);
+            _busy = true;
+            SetBusy(true);
+            try
+            {
+                if (!ShowPreview(imagePath)) return;
+
+                ClearTicketInfo();
+                SetStatus(Color.Gold, "ĐANG NHẬN DIỆN BIỂN SỐ...");
+
+                string? plate = null;
+                try
+                {
+                    plate = await PlateRecognizer.RecognizeAsync(imagePath);
+                }
+                catch
+                {
+                    // Lỗi OCR (thiếu gói ngôn ngữ, ảnh hỏng...) => chuyển sang nhập tay bên dưới
+                }
+
+                if (plate == null)
+                {
+                    SetStatus(Color.Gold, "KHÔNG NHẬN DIỆN ĐƯỢC BIỂN SỐ – VUI LÒNG NHẬP TAY");
+                    plate = PromptPlate(null);
+                }
+
+                if (string.IsNullOrWhiteSpace(plate) || NormalizePlate(plate).Length < 4)
+                {
+                    SetStatus(Color.LightGray, "ĐÃ HỦY – CHƯA CÓ XE Ở LÀN RA");
+                    return;
+                }
+
+                lblPlateResult.Text = plate;
+                var ticket = FindTicketByPlate(plate);
+
+                // Không thấy vé: cho phép sửa lại biển số một lần (phòng OCR đọc sai 1 ký tự)
+                if (ticket == null)
+                {
+                    var retry = MessageBox.Show(
+                        $"Không tìm thấy xe đang gửi với biển số [{plate}].\nBạn có muốn kiểm tra/sửa lại biển số không?",
+                        "Không tìm thấy xe", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                    if (retry == DialogResult.Yes)
+                    {
+                        string? fixedPlate = PromptPlate(plate);
+                        if (!string.IsNullOrWhiteSpace(fixedPlate))
+                        {
+                            plate = fixedPlate;
+                            lblPlateResult.Text = plate;
+                            ticket = FindTicketByPlate(plate);
+                        }
+                    }
+                }
+
+                if (ticket == null)
+                {
+                    SetStatus(Color.Crimson, $"KHÔNG TÌM THẤY XE ĐANG GỬI VỚI BIỂN SỐ {plate}");
+                    return;
+                }
+
+                BindTicketToUI(ticket, isLostCard: false);
+            }
+            catch (Exception ex)
+            {
+                _db.ChangeTracker.Clear();
+                SetStatus(Color.Crimson, "LỖI – CHƯA XỬ LÝ ĐƯỢC XE RA");
+                ShowError("Không thể xử lý ảnh xe ra", ex);
+            }
+            finally
+            {
+                _busy = false;
+                SetBusy(false);
+            }
+        }
+        
+        private bool ShowPreview(string imagePath)
+        {
+            try
+            {
+                // Nạp vào bộ nhớ để không khóa file ảnh gốc
+                using var fs = new FileStream(imagePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+                using var img = Image.FromStream(fs);
+                var old = picPlate.Image;
+                picPlate.Image = new Bitmap(img);
+                old?.Dispose();
+                lblDropHint.Visible = false;
+                return true;
+            }
+            catch
+            {
+                SetStatus(Color.Crimson, "KHÔNG ĐỌC ĐƯỢC ẢNH");
+                return false;
+            }
+        }
+        
+        //Hộp thoại nhập/sửa biển số khi OCR không đọc được hoặc đọc sai
+        private string? PromptPlate(string? suggestion)
+        {
+            using var form = new Form
+            {
+                Text = "Nhập biển số xe ra",
+                StartPosition = FormStartPosition.CenterParent,
+                FormBorderStyle = FormBorderStyle.FixedDialog,
+                MinimizeBox = false,
+                MaximizeBox = false,
+                ClientSize = new Size(420, 150)
+            };
+            var label = new Label
+            {
+                Text = "Biển số xe ra (nhìn từ ảnh vừa chọn):",
+                Location = new Point(15, 15),
+                AutoSize = true
+            };
+            var textBox = new TextBox
+            {
+                Text = suggestion ?? "",
+                Font = new Font("Segoe UI", 18F, FontStyle.Bold),
+                CharacterCasing = CharacterCasing.Upper,
+                TextAlign = HorizontalAlignment.Center,
+                Location = new Point(15, 42),
+                Size = new Size(390, 40)
+            };
+            var ok = new Button { Text = "Tìm vé", DialogResult = DialogResult.OK, Location = new Point(215, 100), Size = new Size(110, 32) };
+            var cancel = new Button { Text = "Hủy", DialogResult = DialogResult.Cancel, Location = new Point(335, 100), Size = new Size(70, 32) };
+            form.Controls.AddRange(new Control[] { label, textBox, ok, cancel });
+            form.AcceptButton = ok;
+            form.CancelButton = cancel;
+
+            return form.ShowDialog(this) == DialogResult.OK ? textBox.Text.Trim().ToUpper() : null;
+        }
+        
+        private Ticket? FindTicketByPlate(string plate)
+        {
+            string key = NormalizePlate(plate);
+            var vehicleIds = _db.Vehicles.AsEnumerable()
+                .Where(v => NormalizePlate(v.LicensePlate) == key)
+                .Select(v => v.VehicleId)
+                .ToList();
+            if (vehicleIds.Count == 0) return null;
+
+            return _db.Tickets
+                .Include(t => t.Vehicle)
+                .Include(t => t.PriceConfig)
+                .Include(t => t.ParkingSlot)
+                .Where(t => vehicleIds.Contains(t.VehicleId) && t.Status != TicketStatus.CheckedOut)
+                .OrderByDescending(t => t.EntryTime)
+                .FirstOrDefault();
         }
         
         private void LoadTicketFromGrid(bool isLostCard)
@@ -154,72 +315,41 @@ namespace AppBaiDoXeThongMinh.Views
             _activeTicket = ticket;
             _isLostCardMode = isLostCard;
 
-            txtCardCodeOut.Text = ticket.TicketCode;
-            txtLicensePlateRecorded.Text = ticket.Vehicle?.LicensePlate ?? "";
-            txtLicensePlateOut.Clear();
-
+            lblPlateResult.Text = ticket.Vehicle?.LicensePlate ?? "-";
+            
+            TimeSpan stay = DateTime.Now - ticket.EntryTime;
+            lblTicketInfo.Text = $"Mã vé: {ticket.TicketCode}\r\n" +
+                                 $"Giờ vào: {ticket.EntryTime:dd/MM/yyyy HH:mm}\r\n" +
+                                 $"Đã gửi: {(int)stay.TotalHours}h {stay.Minutes}m" +
+                                 (ticket.IsMonthly ? "\r\nVÉ THÁNG" : "");
+            
             decimal fee = CalculateParkingFee(ticket, isLostCard);
             
             if (ticket.IsMonthly && !isLostCard)
             {
                 lblFee.Text = "0 VNĐ (VÉ THÁNG)";
             }
-            else if (isLostCard)
+            else
             {
                 lblFee.Text = string.Format(_viCulture, "{0:N0} VNĐ ", fee);
             }
-            else
-            {
-                lblFee.Text = string.Format(_viCulture, "{0:N0} VNĐ", fee);
-            }
+            
 
             bool needPayment = fee > 0;
             _rdoCash.Enabled = needPayment;
             _rdoTransfer.Enabled = needPayment;
             if (!needPayment) _rdoCash.Checked = true;
-
-            lblMatchStatus.Text = isLostCard
-                ? "CHẾ ĐỘ MẤT THẺ – GÕ BIỂN SỐ ĐỂ XÁC MINH!"
-                : "GÕ BIỂN SỐ XE RA ĐỂ ĐỐI CHIẾU!";
-            lblMatchStatus.BackColor = Color.Gold;
-            lblMatchStatus.ForeColor = Color.Black;
-
-            txtLicensePlateOut.Focus();
+            
+            if (_isLostCardMode)
+                SetStatus(Color.Gold, "MẤT THẺ – ĐÃ CỘNG PHÍ MẤT VÉ. NHẤN F2 ĐỂ XÁC NHẬN THU TIỀN VÀ MỞ BARRIER!");
+            else
+                SetStatus(Color.FromArgb(40, 167, 69), "ĐÃ TÌM THẤY VÉ – NHẤN F2 ĐỂ XÁC NHẬN THU TIỀN VÀ MỞ BARRIER!");
         }
 
         private string NormalizePlate(string? plate)
         {
             if (string.IsNullOrWhiteSpace(plate)) return string.Empty;
             return Regex.Replace(plate, @"[^a-zA-Z0-9]", "").ToUpper();
-        }
-
-        private bool VerifyLicensePlate()
-        {
-            if (_activeTicket == null) return false;
-
-            string recordedPlate = NormalizePlate(_activeTicket.Vehicle?.LicensePlate);
-            string enteredPlate = NormalizePlate(txtLicensePlateOut.Text);
-
-            if (string.IsNullOrEmpty(enteredPlate))
-            {
-                lblMatchStatus.Text = "VUI LÒNG GÕ BIỂN SỐ XE RA!";
-                lblMatchStatus.BackColor = Color.Gold;
-                lblMatchStatus.ForeColor = Color.Black;
-                return false;
-            }
-
-            if (recordedPlate == enteredPlate)
-            {
-                lblMatchStatus.Text = "KHỚP BIỂN SỐ – NHẤN ENTER HOẶC F2 ĐỂ MỞ BARRIER!";
-                lblMatchStatus.BackColor = Color.FromArgb(40, 167, 69);
-                lblMatchStatus.ForeColor = Color.White;
-                return true;
-            }
-
-            lblMatchStatus.Text = "BIỂN SỐ KHÔNG KHỚP VỚI LÚC VÀO!";
-            lblMatchStatus.BackColor = Color.Crimson;
-            lblMatchStatus.ForeColor = Color.White;
-            return false;
         }
 
         private decimal CalculateParkingFee(Ticket ticket, bool isLostCard)
@@ -235,104 +365,129 @@ namespace AppBaiDoXeThongMinh.Views
             if (_activeTicket == null) 
             {
                 MessageBox.Show("Chưa có thông tin xe ở Làn Ra!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information); 
-                txtCardCodeOut.Focus(); 
                 return; 
             }
-            
-            if (!VerifyLicensePlate()) 
-            { 
-                MessageBox.Show(
-                    $"Biển số nhập vào [{txtLicensePlateOut.Text}] KHÔNG KHỚP với lúc vào [{_activeTicket.Vehicle?.LicensePlate}].\nKhông được phép mở barrier cho xe ra!",
-                    "Từ chối xuất bến",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
-
-                txtLicensePlateOut.SelectAll();
-                txtLicensePlateOut.Focus();
-                return;
-            } 
-            
             
             if (_currentShiftId == -1) 
             { 
                 MessageBox.Show("Đang ở ngoài ca trực!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information); 
                 return; 
             }
-            
-            DateTime checkOutTime = DateTime.Now; 
-            decimal totalAmount = CalculateParkingFee(_activeTicket, _isLostCardMode);
-            
-            if (_paymentMethod == "Chuyển khoản" && totalAmount > 0) 
-            { 
-                if (!ShowTransferQrDialog(totalAmount, _activeTicket.TicketCode))
-                    return;
-            }
-            
-            _activeTicket.ExitTime = checkOutTime; 
-            _activeTicket.Status = TicketStatus.CheckedOut;
-            
-            if (_activeTicket.ParkingSlot != null) 
-            { 
-                _activeTicket.ParkingSlot.IsOccupied = false; 
-                _activeTicket.ParkingSlot.CurrentVehicleID = null; 
-            }
-            
-            PaymantMethodType selectedMethod = _paymentMethod == "Tiền mặt" 
-                ? PaymantMethodType.Cash 
-                : Enum.GetValues(typeof(PaymantMethodType))
-                    .Cast<PaymantMethodType>()
-                    .FirstOrDefault(m => m != PaymantMethodType.Cash);
 
-
-            var invoice = new Invoice 
-            { 
-                TicketId = _activeTicket.TicketId, 
-                LicensePlate = _activeTicket.Vehicle.LicensePlate, 
-                CheckInTime = _activeTicket.EntryTime, 
-                CheckOutTime = checkOutTime, 
-                PaymentMethod = selectedMethod, 
-                CreatedBy = _currentUserId,
-                ShiftId = _currentShiftId, 
-                TotalAmount = totalAmount, 
-                PaymentDate = checkOutTime, 
-                IsMonthlyFree = _activeTicket.IsMonthly 
-            };
-            if (_paymentMethod == "Chuyển khoản" && totalAmount > 0)
+            try
             {
-                if (!ShowTransferQrDialog(totalAmount, _activeTicket.TicketCode))
+                _db.Entry(_activeTicket).Reload();
+                if (_activeTicket.Status == TicketStatus.CheckedOut)
+                {
+                    MessageBox.Show("Xe này đã ra khỏi bãi trước đó.", "Thông báo",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    LoadParkedVehicles(txtSearch.Text);
+                    UpdateStatistics();
+                    ResetCheckOutLane();
                     return;
+                }
+                
+                DateTime checkOutTime = DateTime.Now; 
+                decimal totalAmount = CalculateParkingFee(_activeTicket, _isLostCardMode);
+                
+                if (_paymentMethod == "Chuyển khoản" && totalAmount > 0) 
+                { 
+                    if (!ShowTransferQrDialog(totalAmount, _activeTicket.TicketCode))
+                        return;
+                }
+                
+                _activeTicket.ExitTime = checkOutTime; 
+                _activeTicket.Status = TicketStatus.CheckedOut;
+                
+                if (_activeTicket.ParkingSlot != null) 
+                { 
+                    _activeTicket.ParkingSlot.IsOccupied = false; 
+                    _activeTicket.ParkingSlot.CurrentVehicleID = null; 
+                }
+                
+                PaymantMethodType selectedMethod = _paymentMethod == "Tiền mặt" 
+                    ? PaymantMethodType.Cash 
+                    : Enum.GetValues(typeof(PaymantMethodType))
+                        .Cast<PaymantMethodType>()
+                        .FirstOrDefault(m => m != PaymantMethodType.Cash);
+
+
+                var invoice = new Invoice 
+                { 
+                    TicketId = _activeTicket.TicketId, 
+                    LicensePlate = _activeTicket.Vehicle.LicensePlate, 
+                    CheckInTime = _activeTicket.EntryTime, 
+                    CheckOutTime = checkOutTime, 
+                    PaymentMethod = selectedMethod, 
+                    CreatedBy = _currentUserId,
+                    ShiftId = _currentShiftId, 
+                    TotalAmount = totalAmount, 
+                    PaymentDate = checkOutTime, 
+                    IsMonthlyFree = _activeTicket.IsMonthly 
+                };
+                if (_paymentMethod == "Chuyển khoản" && totalAmount > 0)
+                {
+                    if (!ShowTransferQrDialog(totalAmount, _activeTicket.TicketCode))
+                        return;
+                }
+                
+                _activeTicket.TotalAmount = totalAmount; 
+                _activeTicket.InvoiceId = invoice.InvoiceId; 
+                _db.Invoices.Add(invoice); 
+                _db.SaveChanges();
             }
-            
-            _activeTicket.TotalAmount = totalAmount; 
-            _activeTicket.InvoiceId = invoice.InvoiceId; 
-            _db.Invoices.Add(invoice); 
-            _db.SaveChanges();
-            
+            catch (Exception e)
+            {
+                Console.WriteLine(e);
+                throw;
+            }
             LoadParkedVehicles(txtSearch.Text); 
             UpdateStatistics(); 
-            ResetCheckOutLane(); 
-            txtCardCodeOut.Focus(); 
+            ResetCheckOutLane();
         }
 
-        
-
-        private void ResetCheckOutLane()
+        private void ClearTicketInfo()
         {
             _activeTicket = null;
             _isLostCardMode = false;
-            txtCardCodeOut.Clear();
-            txtLicensePlateRecorded.Clear();
-            txtLicensePlateOut.Clear();
+            lblPlateResult.Text = "—";
+            lblTicketInfo.Text = "Mã vé: —";
             lblFee.Text = "0 VNĐ";
-            lblMatchStatus.Text = "SẴN SÀNG QUẸT THẺ RA";
-            lblMatchStatus.BackColor = Color.LightGray;
-            lblMatchStatus.ForeColor = Color.Black;
+        }
+
+        private void ResetCheckOutLane()
+        {
+            ClearTicketInfo();
+
+            var old = picPlate.Image;
+            picPlate.Image = null;
+            old?.Dispose();
+            lblDropHint.Visible = true;
+            
+            SetStatus(Color.LightGray, "SẴN SÀNG – CHỌN ẢNH XE RA");
+            
             _rdoCash.Checked = true;
             _rdoCash.Enabled = true;
             _rdoTransfer.Enabled = true;
-            _rdoCash.Checked = true;
         }
-
+        
+        private void SetStatus(Color background, string text)
+        {
+            lblMatchStatus.BackColor = background;
+            lblMatchStatus.ForeColor = background == Color.Gold || background == Color.LightGray
+                ? Color.Black
+                : Color.White;
+            lblMatchStatus.Text = text;
+        }
+        
+        private void SetBusy(bool busy)
+        {
+            btnChooseImage.Enabled = !busy;
+            btnCheckOut.Enabled = !busy;
+            btnLoadLostCard.Enabled = !busy;
+            UseWaitCursor = busy;
+        }
+        
         private void LoadParkedVehicles(string keyword = "")
         {
             var query = _db.Tickets
@@ -381,6 +536,13 @@ namespace AppBaiDoXeThongMinh.Views
             _db.Dispose();
             base.OnFormClosed(e);
         }
+        
+        private static void ShowError(string message, Exception ex)
+        {
+            MessageBox.Show($"{message}.\n\nChi tiết: {ex.Message}",
+                "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        
         private void SetupPaymentMethodButtons()
         {
             _rdoCash.Appearance = Appearance.Button;
@@ -422,8 +584,8 @@ namespace AppBaiDoXeThongMinh.Views
                 }
             }
 
-            _rdoCash.CheckedChanged += (s, e) => UpdateButtonStyle();
-            _rdoTransfer.CheckedChanged += (s, e) => UpdateButtonStyle();
+            _rdoCash.CheckedChanged += (_,_) => UpdateButtonStyle();
+            _rdoTransfer.CheckedChanged += (_,_) => UpdateButtonStyle();
             UpdateButtonStyle();
 
             this.Controls.Add(_rdoCash);
@@ -460,9 +622,9 @@ namespace AppBaiDoXeThongMinh.Views
                 Location = new Point(67, 48), 
                 SizeMode = PictureBoxSizeMode.Zoom, 
                 BorderStyle = BorderStyle.FixedSingle, 
-                Image = System.IO.File.Exists("qr_bank.png") 
+                Image = File.Exists("qr_bank.png") 
                     ? Image.FromFile("qr_bank.png") 
-                    : CreateSampleQrBitmap(200) 
+                    : CreateSampleQrBitmap() 
             };
             
             var lblAmount = new Label 

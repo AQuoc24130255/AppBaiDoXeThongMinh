@@ -21,14 +21,16 @@
             this.lblClock = new System.Windows.Forms.Label();
             this.pnlSubHeader = new System.Windows.Forms.Panel();
             this.lblSubTitle = new System.Windows.Forms.Label();
-            this.lblCardCode = new System.Windows.Forms.Label();
-            this.txtCardCodeIn = new System.Windows.Forms.TextBox();
             this.lblVehicleType = new System.Windows.Forms.Label();
             this.cboVehicleType = new System.Windows.Forms.ComboBox();
-            this.lblLicensePlate = new System.Windows.Forms.Label();
-            this.txtLicensePlateIn = new System.Windows.Forms.TextBox();
+            this.btnChooseImage = new System.Windows.Forms.Button();
+            this.picPlate = new System.Windows.Forms.PictureBox();
+            this.lblDropHint = new System.Windows.Forms.Label();
+            this.lblPlateTitle = new System.Windows.Forms.Label();
+            this.lblPlateResult = new System.Windows.Forms.Label();
+            this.lblTicketInfo = new System.Windows.Forms.Label();
+            this.lblResultStatus = new System.Windows.Forms.Label();
             this.pnlInputStatus = new System.Windows.Forms.Panel();
-            this.btnCheckIn = new System.Windows.Forms.Button();
             this.lblSearch = new System.Windows.Forms.Label();
             this.txtSearch = new System.Windows.Forms.TextBox();
             this.dgvParkedVehicles = new System.Windows.Forms.DataGridView();
@@ -89,24 +91,10 @@
             this.lblSubTitle.Text = "1. LÀN VÀO – QUẸT THẺ & NHẬP BIỂN SỐ";
             this.lblSubTitle.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
 
-            // lblCardCode
-            this.lblCardCode.AutoSize = true;
-            this.lblCardCode.Font = new System.Drawing.Font("Segoe UI", 10F);
-            this.lblCardCode.Location = new System.Drawing.Point(15, 105);
-            this.lblCardCode.Name = "lblCardCode";
-            this.lblCardCode.Size = new System.Drawing.Size(110, 19);
-            this.lblCardCode.Text = "Mã thẻ RFID:";
-
-            // txtCardCodeIn
-            this.txtCardCodeIn.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
-            this.txtCardCodeIn.Location = new System.Drawing.Point(130, 101);
-            this.txtCardCodeIn.Name = "txtCardCodeIn";
-            this.txtCardCodeIn.Size = new System.Drawing.Size(260, 27);
-
             // lblVehicleType
             this.lblVehicleType.AutoSize = true;
             this.lblVehicleType.Font = new System.Drawing.Font("Segoe UI", 10F);
-            this.lblVehicleType.Location = new System.Drawing.Point(450, 105);
+            this.lblVehicleType.Location = new System.Drawing.Point(15, 106);
             this.lblVehicleType.Name = "lblVehicleType";
             this.lblVehicleType.Size = new System.Drawing.Size(95, 19);
             this.lblVehicleType.Text = "Loại xe (F3):";
@@ -114,55 +102,95 @@
             // cboVehicleType
             this.cboVehicleType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cboVehicleType.Font = new System.Drawing.Font("Segoe UI", 11F);
-            this.cboVehicleType.Location = new System.Drawing.Point(555, 101);
+            this.cboVehicleType.Location = new System.Drawing.Point(120, 101);
             this.cboVehicleType.Name = "cboVehicleType";
-            this.cboVehicleType.Size = new System.Drawing.Size(314, 28);
+            this.cboVehicleType.Size = new System.Drawing.Size(200, 28);
+            
+            // btnChooseImage
+            this.btnChooseImage.BackColor = System.Drawing.Color.FromArgb(0, 102, 204);
+            this.btnChooseImage.FlatAppearance.BorderSize = 0;
+            this.btnChooseImage.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnChooseImage.Font = new System.Drawing.Font("Segoe UI", 10.5F, System.Drawing.FontStyle.Bold);
+            this.btnChooseImage.ForeColor = System.Drawing.Color.White;
+            this.btnChooseImage.Location = new System.Drawing.Point(450, 98);
+            this.btnChooseImage.Name = "btnChooseImage";
+            this.btnChooseImage.Size = new System.Drawing.Size(419, 34);
+            this.btnChooseImage.Text = "CHỌN ẢNH XE (F1)  –  hoặc kéo thả ảnh vào khung";
+            this.btnChooseImage.UseVisualStyleBackColor = false;
 
-            // lblLicensePlate
-            this.lblLicensePlate.AutoSize = true;
-            this.lblLicensePlate.Font = new System.Drawing.Font("Segoe UI", 10F);
-            this.lblLicensePlate.Location = new System.Drawing.Point(15, 142);
-            this.lblLicensePlate.Name = "lblLicensePlate";
-            this.lblLicensePlate.Size = new System.Drawing.Size(120, 19);
-            this.lblLicensePlate.Text = "Biển số xe vào:";
+            // picPlate
+            this.picPlate.AllowDrop = true;
+            this.picPlate.BackColor = System.Drawing.Color.FromArgb(250, 250, 235);
+            this.picPlate.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.picPlate.Controls.Add(this.lblDropHint);
+            this.picPlate.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.picPlate.Location = new System.Drawing.Point(15, 140);
+            this.picPlate.Name = "picPlate";
+            this.picPlate.Size = new System.Drawing.Size(420, 196);
+            this.picPlate.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+            this.picPlate.TabStop = false;
 
-            // txtLicensePlateIn
-            this.txtLicensePlateIn.BackColor = System.Drawing.Color.FromArgb(255, 255, 204);
-            this.txtLicensePlateIn.Font = new System.Drawing.Font("Segoe UI", 28F, System.Drawing.FontStyle.Bold);
-            this.txtLicensePlateIn.Location = new System.Drawing.Point(15, 166);
-            this.txtLicensePlateIn.Name = "txtLicensePlateIn";
-            this.txtLicensePlateIn.Size = new System.Drawing.Size(854, 57);
-            this.txtLicensePlateIn.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
+            // lblDropHint (chữ gợi ý khi chưa có ảnh)
+            this.lblDropHint.BackColor = System.Drawing.Color.Transparent;
+            this.lblDropHint.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblDropHint.Font = new System.Drawing.Font("Segoe UI", 11F);
+            this.lblDropHint.ForeColor = System.Drawing.Color.Gray;
+            this.lblDropHint.Location = new System.Drawing.Point(0, 0);
+            this.lblDropHint.Name = "lblDropHint";
+            this.lblDropHint.Size = new System.Drawing.Size(418, 194);
+            this.lblDropHint.Text = "Kéo thả ảnh xe vào đây\r\nhoặc nhấn để chọn ảnh";
+            this.lblDropHint.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
 
+            // lblPlateTitle
+            this.lblPlateTitle.Font = new System.Drawing.Font("Segoe UI", 10F);
+            this.lblPlateTitle.Location = new System.Drawing.Point(450, 140);
+            this.lblPlateTitle.Name = "lblPlateTitle";
+            this.lblPlateTitle.Size = new System.Drawing.Size(419, 22);
+            this.lblPlateTitle.Text = "Biển số nhận diện:";
+
+            // lblPlateResult
+            this.lblPlateResult.BackColor = System.Drawing.Color.FromArgb(255, 255, 204);
+            this.lblPlateResult.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.lblPlateResult.Font = new System.Drawing.Font("Segoe UI", 26F, System.Drawing.FontStyle.Bold);
+            this.lblPlateResult.Location = new System.Drawing.Point(450, 164);
+            this.lblPlateResult.Name = "lblPlateResult";
+            this.lblPlateResult.Size = new System.Drawing.Size(419, 62);
+            this.lblPlateResult.Text = "—";
+            this.lblPlateResult.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+
+            // lblTicketInfo
+            this.lblTicketInfo.Font = new System.Drawing.Font("Segoe UI", 11F);
+            this.lblTicketInfo.Location = new System.Drawing.Point(450, 232);
+            this.lblTicketInfo.Name = "lblTicketInfo";
+            this.lblTicketInfo.Size = new System.Drawing.Size(419, 58);
+            this.lblTicketInfo.Text = "Mã vé: —";
+
+            // lblResultStatus
+            this.lblResultStatus.BackColor = System.Drawing.Color.LightGray;
+            this.lblResultStatus.Font = new System.Drawing.Font("Segoe UI", 10.5F, System.Drawing.FontStyle.Bold);
+            this.lblResultStatus.Location = new System.Drawing.Point(450, 296);
+            this.lblResultStatus.Name = "lblResultStatus";
+            this.lblResultStatus.Size = new System.Drawing.Size(419, 40);
+            this.lblResultStatus.Text = "SẴN SÀNG – CHỌN ẢNH XE VÀO";
+            this.lblResultStatus.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            
             // pnlInputStatus
             this.pnlInputStatus.BackColor = System.Drawing.Color.LightGray;
-            this.pnlInputStatus.Location = new System.Drawing.Point(15, 232);
+            this.pnlInputStatus.Location = new System.Drawing.Point(15, 344);
             this.pnlInputStatus.Name = "pnlInputStatus";
-            this.pnlInputStatus.Size = new System.Drawing.Size(854, 14);
-
-            // btnCheckIn
-            this.btnCheckIn.BackColor = System.Drawing.Color.FromArgb(40, 167, 69);
-            this.btnCheckIn.FlatAppearance.BorderSize = 0;
-            this.btnCheckIn.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnCheckIn.Font = new System.Drawing.Font("Segoe UI", 13F, System.Drawing.FontStyle.Bold);
-            this.btnCheckIn.ForeColor = System.Drawing.Color.White;
-            this.btnCheckIn.Location = new System.Drawing.Point(15, 255);
-            this.btnCheckIn.Name = "btnCheckIn";
-            this.btnCheckIn.Size = new System.Drawing.Size(854, 48);
-            this.btnCheckIn.Text = "LƯU XE VÀO & MỞ BARRIER (F1 / Enter)";
-            this.btnCheckIn.UseVisualStyleBackColor = false;
+            this.pnlInputStatus.Size = new System.Drawing.Size(854, 10);
 
             // lblSearch
             this.lblSearch.AutoSize = true;
             this.lblSearch.Font = new System.Drawing.Font("Segoe UI", 9.5F);
-            this.lblSearch.Location = new System.Drawing.Point(15, 322);
+            this.lblSearch.Location = new System.Drawing.Point(15, 373);
             this.lblSearch.Name = "lblSearch";
             this.lblSearch.Size = new System.Drawing.Size(95, 17);
             this.lblSearch.Text = "Tìm thẻ/biển số:";
 
             // txtSearch
             this.txtSearch.Font = new System.Drawing.Font("Segoe UI", 10F);
-            this.txtSearch.Location = new System.Drawing.Point(125, 318);
+            this.txtSearch.Location = new System.Drawing.Point(125, 369);
             this.txtSearch.Name = "txtSearch";
             this.txtSearch.Size = new System.Drawing.Size(265, 25);
 
@@ -208,14 +236,15 @@
             this.Controls.Add(this.dgvParkedVehicles);
             this.Controls.Add(this.txtSearch);
             this.Controls.Add(this.lblSearch);
-            this.Controls.Add(this.btnCheckIn);
             this.Controls.Add(this.pnlInputStatus);
-            this.Controls.Add(this.txtLicensePlateIn);
-            this.Controls.Add(this.lblLicensePlate);
+            this.Controls.Add(this.lblResultStatus);
+            this.Controls.Add(this.lblTicketInfo);
+            this.Controls.Add(this.lblPlateResult);
+            this.Controls.Add(this.lblPlateTitle);
+            this.Controls.Add(this.picPlate);
+            this.Controls.Add(this.btnChooseImage);
             this.Controls.Add(this.cboVehicleType);
             this.Controls.Add(this.lblVehicleType);
-            this.Controls.Add(this.txtCardCodeIn);
-            this.Controls.Add(this.lblCardCode);
             this.Controls.Add(this.pnlSubHeader);
             this.Controls.Add(this.pnlHeader);
             this.Name = "FormCheckIn";
@@ -225,6 +254,7 @@
             this.pnlHeader.ResumeLayout(false);
             this.pnlHeader.PerformLayout();
             this.pnlSubHeader.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)(this.picPlate)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.dgvParkedVehicles)).EndInit();
             this.ResumeLayout(false);
             this.PerformLayout();
@@ -235,14 +265,16 @@
         private System.Windows.Forms.Label lblClock;
         private System.Windows.Forms.Panel pnlSubHeader;
         private System.Windows.Forms.Label lblSubTitle;
-        private System.Windows.Forms.Label lblCardCode;
-        private System.Windows.Forms.TextBox txtCardCodeIn;
         private System.Windows.Forms.Label lblVehicleType;
         private System.Windows.Forms.ComboBox cboVehicleType;
-        private System.Windows.Forms.Label lblLicensePlate;
-        private System.Windows.Forms.TextBox txtLicensePlateIn;
+        private System.Windows.Forms.Button btnChooseImage;
+        private System.Windows.Forms.PictureBox picPlate;
+        private System.Windows.Forms.Label lblDropHint;
+        private System.Windows.Forms.Label lblPlateTitle;
+        private System.Windows.Forms.Label lblPlateResult;
+        private System.Windows.Forms.Label lblTicketInfo;
+        private System.Windows.Forms.Label lblResultStatus;
         private System.Windows.Forms.Panel pnlInputStatus;
-        private System.Windows.Forms.Button btnCheckIn;
         private System.Windows.Forms.Label lblSearch;
         private System.Windows.Forms.TextBox txtSearch;
         private System.Windows.Forms.DataGridView dgvParkedVehicles;

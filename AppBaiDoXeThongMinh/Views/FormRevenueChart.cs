@@ -176,7 +176,7 @@ public partial class FormRevenueChart : Form
         catch (Exception ex)
         {
             ShowError("Không thể tải dữ liệu thống kê", ex);
-            return;
+            return;                                                                                                                                             
         }
 
         if (cbShift.SelectedIndex == 1) items = items.Where(x => !x.IsNight).ToList();
