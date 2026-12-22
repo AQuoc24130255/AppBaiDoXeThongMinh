@@ -22,9 +22,12 @@ public class AppDbContext : DbContext
     {
         if (optionsBuilder.IsConfigured) return;
 
-        var projectDir = Path.GetFullPath(
-            Path.Combine(AppContext.BaseDirectory, "..", "..", ".."));
-        
+        #if DEBUG
+            var projectDir = Path.GetFullPath(
+                Path.Combine(AppContext.BaseDirectory, "..", "..", ".."));
+        #else 
+            var projectDir = AppContext.BaseDirectory;
+        #endif
         var folder = Path.Combine(projectDir, "database");
         Directory.CreateDirectory(folder);
         
